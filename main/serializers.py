@@ -1,19 +1,14 @@
 from rest_framework import serializers
-from .models import Course, CourseInstance
+from .models import CustomUser
 
-class CourseSerializer(serializers.ModelSerializer):
+class UserSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)
+
     class Meta:
-        model = Course
-        fields = '__all__'
+        model = CustomUser
+        fields = ["id", "first_name", "last_name", "email", "password", "user_type", "gender"]
 
-class CourseInstanceSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = CourseInstance
-        fields = '__all__'
-
-from .models import CourseInstance
-
-class CourseInstanceSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = CourseInstance
-        fields = '__all__'
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        user = CustomUser.objects.create_user(password=password, **validated_data)
+        return user

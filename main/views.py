@@ -1,39 +1,34 @@
 from rest_framework import generics, status
 from rest_framework.response import Response
-from .models import Course, CourseInstance
-from .serializers import CourseSerializer, CourseInstanceSerializer
+from rest_framework.views import APIView
+from django.contrib.auth import authenticate
+from .models import CustomUser
+from .serializers import UserSerializer
 
-class CourseList(generics.ListCreateAPIView):
-    queryset = Course.objects.all()
-    serializer_class = CourseSerializer
 
-class CourseDetail(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Course.objects.all()
-    serializer_class = CourseSerializer
+class RegisterView(generics.CreateAPIView):
+    queryset = CustomUser.objects.all()
+    serializer_class = UserSerializer
 
-class CourseInstanceList(generics.ListCreateAPIView):
-    queryset = CourseInstance.objects.all()
-    serializer_class = CourseInstanceSerializer
 
-class CourseInstanceDetail(generics.RetrieveUpdateDestroyAPIView):
-    queryset = CourseInstance.objects.all()
-    serializer_class = CourseInstanceSerializer
+class LoginView(APIView):
+    def post(self, request):
+        email = request.data.get("email")
+        password = request.data.get("password")
+        user = authenticate(request, email=email, password=password)
 
-class CourseInstanceDetailAndDelete(generics.RetrieveDestroyAPIView):
-    queryset = CourseInstance.objects.all()
-    serializer_class = CourseInstanceSerializer
+        if user:
+            return Response({
+                "message": "Login successful",
+                "user_type": user.get_user_type_display(),
+                "email": user.email,
+            })
+        return Response({"error": "Invalid credentials"}, status=status.HTTP_400_BAD_REQUEST)
 
-    def get_object(self):
-        year = self.kwargs['year']
-        semester = self.kwargs['semester']
-        course_id = self.kwargs['course_id']
 
-        try:
-            course_instance = CourseInstance.objects.get(
-                year=year, semester=semester, course_id=course_id)
-            return course_instance
-        except CourseInstance.DoesNotExist:
-            return Response(
-                {'detail': 'Course instance not found'},
-                status=status.HTTP_404_NOT_FOUND
-            )
+class ProfileView(APIView):
+    def get(self, request):
+        if request.user.is_authenticated:
+            serializer = UserSerializer(request.user)
+            return Response(serializer.data)
+        return Response({"error": "Not authenticated"}, status=status.HTTP_401_UNAUTHORIZED)
